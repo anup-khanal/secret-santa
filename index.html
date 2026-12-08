@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e60012">
+  <meta name="description" content="A sealed Secret Santa draw. Each person opens one link and sees only their own match.">
+  <meta property="og:title" content="Secret Santa">
+  <meta property="og:description" content="A sealed Christmas draw. Open your own envelope. Nobody else can.">
+  <meta property="og:type" content="website">
+  <title>Secret Santa</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e60012'/%3E%3Cpath d='M14 40h36l-5 12H19z' fill='%23fff'/%3E%3Cpath d='M12 36c8-18 32-18 40 0' fill='%23e60012' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='46' cy='20' r='6' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the draw</a>
+  <header class="site-header">
+    <div class="topbar">
+      <a class="brand" href="#">
+        <svg class="brand-hat" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+          <path d="M10 44c4-16 14-28 34-32 2 8-4 14-10 18 10 1 18 6 18 14H10z" fill="#e60012" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round"/>
+          <ellipse cx="28" cy="46" rx="22" ry="7" fill="#fff" stroke="#1a1a1a" stroke-width="2"/>
+          <circle cx="50" cy="16" r="7" fill="#fff" stroke="#1a1a1a" stroke-width="2"/>
+        </svg>
+        <span>Secret Santa</span>
+      </a>
+      <button id="sound" class="icon-btn" type="button" aria-pressed="false">Jingle off</button>
+    </div>
+    <div class="lightrope" aria-hidden="true">
+      <i class="bulb" style="--c:#e60012;--d:0s"></i>
+      <i class="bulb" style="--c:#f0b429;--d:.15s"></i>
+      <i class="bulb" style="--c:#1f8a4c;--d:.3s"></i>
+      <i class="bulb" style="--c:#2f80ed;--d:.45s"></i>
+      <i class="bulb" style="--c:#ff6b8a;--d:.6s"></i>
+      <i class="bulb" style="--c:#fff;--d:.75s"></i>
+      <i class="bulb" style="--c:#e60012;--d:.9s"></i>
+      <i class="bulb" style="--c:#f0b429;--d:1.05s"></i>
+      <i class="bulb" style="--c:#1f8a4c;--d:.2s"></i>
+      <i class="bulb" style="--c:#2f80ed;--d:.5s"></i>
+      <i class="bulb" style="--c:#ff6b8a;--d:.8s"></i>
+      <i class="bulb" style="--c:#fff;--d:.35s"></i>
+      <i class="bulb" style="--c:#e60012;--d:.55s"></i>
+      <i class="bulb" style="--c:#f0b429;--d:.95s"></i>
+      <i class="bulb" style="--c:#1f8a4c;--d:.1s"></i>
+      <i class="bulb" style="--c:#2f80ed;--d:.7s"></i>
+      <i class="bulb" style="--c:#ff6b8a;--d:.4s"></i>
+      <i class="bulb" style="--c:#f0b429;--d:1.1s"></i>
+    </div>
+  </header>
+
+  <div class="snow" id="snow" aria-hidden="true"></div>
+  <svg class="sleigh" viewBox="0 0 440 150" aria-hidden="true">
+    <path d="M86 34c-12-20-2-24 6-32M80 38c-22-8-24-20-10-28M100 34c14-18 26-16 28-32" fill="none" stroke="#6b3e26" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="176" cy="78" r="9" fill="#f6d7b8" stroke="#1a1a1a" stroke-width="3"/>
+    <rect x="136" y="108" width="10" height="30" rx="4" fill="#6b3e26" stroke="#1a1a1a" stroke-width="3"/>
+    <rect x="156" y="108" width="10" height="30" rx="4" fill="#6b3e26" stroke="#1a1a1a" stroke-width="3"/>
+    <ellipse cx="118" cy="96" rx="58" ry="28" fill="#c4844a" stroke="#1a1a1a" stroke-width="3"/>
+    <rect x="78" y="108" width="10" height="28" rx="4" fill="#6b3e26" stroke="#1a1a1a" stroke-width="3"/>
+    <rect x="98" y="108" width="10" height="28" rx="4" fill="#6b3e26" stroke="#1a1a1a" stroke-width="3"/>
+    <ellipse cx="62" cy="74" rx="24" ry="18" fill="#c4844a" stroke="#1a1a1a" stroke-width="3"/>
+    <ellipse cx="46" cy="56" rx="8" ry="11" fill="#e7b07a" stroke="#1a1a1a" stroke-width="3"/>
+    <circle cx="52" cy="70" r="3" fill="#1a1a1a"/>
+    <circle class="rudolph-nose" cx="38" cy="80" r="7" fill="#e60012" stroke="#1a1a1a" stroke-width="3"/>
+    <path d="M72 86c16 10 28 6 36-2" fill="none" stroke="#e60012" stroke-width="6" stroke-linecap="round"/>
+    <path d="M168 90c36-16 70 8 96 2" fill="none" stroke="#6b3e26" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M250 102h148l-20 26H270z" fill="#e60012" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M262 128c36 16 112 16 146 0" fill="none" stroke="#f0b429" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="314" cy="74" r="18" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+    <path d="M296 72c10-26 36-24 44 2" fill="#e60012" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="336" cy="52" r="7" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+    <ellipse cx="314" cy="84" rx="13" ry="8" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+    <rect x="290" y="90" width="54" height="24" rx="8" fill="#e60012" stroke="#1a1a1a" stroke-width="3"/>
+    <rect x="290" y="98" width="54" height="8" fill="#1a1a1a"/>
+    <rect x="310" y="94" width="12" height="16" rx="2" fill="#f0b429" stroke="#1a1a1a" stroke-width="2"/>
+  </svg>
+
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax meet">
+      <ellipse cx="720" cy="318" rx="760" ry="36" fill="#ffffff"/>
+      <g transform="translate(90,28)">
+        <polygon points="80,250 58,250 66,214 94,214" fill="#6b3e26" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="80,118 150,196 10,196" fill="#0f6b38" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="80,78 138,150 22,150" fill="#187a42" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="80,36 124,104 36,104" fill="#1f8a4c" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/>
+        <polygon class="star" points="80,8 88,30 112,32 94,46 100,68 80,56 60,68 66,46 48,32 72,30" fill="#f0b429" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M28 150 Q80 168 132 150" fill="none" stroke="#f0b429" stroke-width="3"/>
+        <path d="M18 196 Q80 214 142 196" fill="none" stroke="#e60012" stroke-width="3"/>
+        <circle cx="54" cy="132" r="7" fill="#e60012" stroke="#1a1a1a" stroke-width="2"/>
+        <circle cx="108" cy="128" r="7" fill="#2f80ed" stroke="#1a1a1a" stroke-width="2"/>
+        <circle cx="80" cy="168" r="7" fill="#f0b429" stroke="#1a1a1a" stroke-width="2"/>
+        <circle cx="42" cy="186" r="6" fill="#ff6b8a" stroke="#1a1a1a" stroke-width="2"/>
+        <circle cx="116" cy="182" r="6" fill="#fff" stroke="#1a1a1a" stroke-width="2"/>
+      </g>
+      <g transform="translate(250,168)">
+        <path d="M8 0 h36 v58 l16 22 a20 20 0 0 1-34 12 l-10-20z" fill="#e60012" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="4" y="0" width="44" height="16" rx="5" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+      </g>
+      <g transform="translate(340,176)">
+        <rect x="0" y="46" width="58" height="48" rx="6" fill="#2f80ed" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="24" y="46" width="12" height="48" fill="#f0b429" stroke="#1a1a1a" stroke-width="2"/>
+        <rect x="0" y="62" width="58" height="12" fill="#f0b429" stroke="#1a1a1a" stroke-width="2"/>
+        <rect x="66" y="62" width="52" height="36" rx="6" fill="#e60012" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="84" y="62" width="12" height="36" fill="#fff" stroke="#1a1a1a" stroke-width="2"/>
+        <rect x="18" y="8" width="44" height="42" rx="6" fill="#1f8a4c" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="34" y="8" width="12" height="42" fill="#e60012" stroke="#1a1a1a" stroke-width="2"/>
+      </g>
+      <g transform="translate(520,150)">
+        <path d="M30 150 V46 a24 24 0 0 1 48 0" fill="none" stroke="#1a1a1a" stroke-width="20" stroke-linecap="round"/>
+        <path d="M30 150 V46 a24 24 0 0 1 48 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+        <path d="M30 150 V46 a24 24 0 0 1 48 0" fill="none" stroke="#e60012" stroke-width="14" stroke-dasharray="14 12"/>
+      </g>
+      <g class="elf" transform="translate(640,78)">
+        <rect x="28" y="150" width="14" height="40" rx="5" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="52" y="150" width="14" height="40" rx="5" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        <ellipse cx="30" cy="192" rx="14" ry="7" fill="#e60012" stroke="#1a1a1a" stroke-width="3"/>
+        <ellipse cx="64" cy="192" rx="14" ry="7" fill="#e60012" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="18" y="100" width="58" height="56" rx="18" fill="#1f8a4c" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="18" y="126" width="58" height="12" fill="#e60012" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="40" y="122" width="14" height="18" rx="3" fill="#f0b429" stroke="#1a1a1a" stroke-width="3"/>
+        <circle cx="48" cy="78" r="26" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        <ellipse cx="20" cy="84" rx="10" ry="7" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        <ellipse cx="76" cy="84" rx="10" ry="7" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        <circle cx="38" cy="76" r="3.2" fill="#1a1a1a"/>
+        <circle cx="58" cy="76" r="3.2" fill="#1a1a1a"/>
+        <path d="M38 88c6 8 16 8 22 0" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="28" cy="86" r="4" fill="#ff8b8b"/>
+        <circle cx="68" cy="86" r="4" fill="#ff8b8b"/>
+        <path d="M22 70c6-36 48-36 54 0" fill="#e60012" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="18" y="62" width="60" height="14" rx="6" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+        <circle cx="78" cy="36" r="8" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+        <g class="elf-arm">
+          <rect x="70" y="108" width="14" height="36" rx="7" fill="#1f8a4c" stroke="#1a1a1a" stroke-width="3"/>
+          <circle cx="77" cy="150" r="8" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        </g>
+      </g>
+      <g class="elf" transform="translate(820,112) scale(0.82)">
+        <rect x="28" y="150" width="14" height="40" rx="5" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="52" y="150" width="14" height="40" rx="5" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        <ellipse cx="30" cy="192" rx="14" ry="7" fill="#1a1a1a"/>
+        <ellipse cx="64" cy="192" rx="14" ry="7" fill="#1a1a1a"/>
+        <rect x="18" y="100" width="58" height="56" rx="18" fill="#0f6b38" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="18" y="126" width="58" height="12" fill="#f0b429" stroke="#1a1a1a" stroke-width="3"/>
+        <circle cx="48" cy="78" r="26" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        <ellipse cx="20" cy="84" rx="10" ry="7" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        <ellipse cx="76" cy="84" rx="10" ry="7" fill="#f6c7a8" stroke="#1a1a1a" stroke-width="3"/>
+        <circle cx="38" cy="76" r="3.2" fill="#1a1a1a"/>
+        <circle cx="58" cy="76" r="3.2" fill="#1a1a1a"/>
+        <path d="M40 88c5 6 12 6 16 0" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M24 68c4-32 44-34 52-2" fill="#f0b429" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="18" y="62" width="60" height="12" rx="6" fill="#e60012" stroke="#1a1a1a" stroke-width="3"/>
+        <circle cx="74" cy="38" r="8" fill="#e60012" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="62" y="112" width="28" height="24" rx="4" fill="#e60012" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="72" y="112" width="8" height="24" fill="#f0b429"/>
+      </g>
+      <g transform="translate(1040,36)">
+        <g class="bell">
+          <path d="M26 18a28 30 0 0 0-24 30h48a28 30 0 0 0-24-30z" fill="#f0b429" stroke="#1a1a1a" stroke-width="3"/>
+          <rect x="16" y="8" width="20" height="12" rx="4" fill="#f0b429" stroke="#1a1a1a" stroke-width="3"/>
+          <circle cx="26" cy="54" r="6" fill="#f0b429" stroke="#1a1a1a" stroke-width="3"/>
+          <rect x="8" y="44" width="36" height="6" rx="2" fill="#fff4cc" stroke="#1a1a1a" stroke-width="2"/>
+        </g>
+      </g>
+      <g class="reindeer" transform="translate(1120,86)">
+        <path d="M78 42c-8-22-2-26 4-34M74 44c-20-6-22-18-10-26M90 40c12-18 22-16 24-30" fill="none" stroke="#6b3e26" stroke-width="4" stroke-linecap="round"/>
+        <rect x="70" y="150" width="12" height="52" rx="5" fill="#6b3e26" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="96" y="150" width="12" height="52" rx="5" fill="#6b3e26" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="132" y="150" width="12" height="52" rx="5" fill="#6b3e26" stroke="#1a1a1a" stroke-width="3"/>
+        <rect x="158" y="150" width="12" height="52" rx="5" fill="#6b3e26" stroke="#1a1a1a" stroke-width="3"/>
+        <ellipse cx="120" cy="140" rx="62" ry="36" fill="#c4844a" stroke="#1a1a1a" stroke-width="3"/>
+        <ellipse cx="58" cy="112" rx="28" ry="22" fill="#c4844a" stroke="#1a1a1a" stroke-width="3"/>
+        <ellipse cx="40" cy="90" rx="8" ry="12" fill="#e7b07a" stroke="#1a1a1a" stroke-width="3"/>
+        <circle cx="48" cy="108" r="3.4" fill="#1a1a1a"/>
+        <circle class="rudolph-nose" cx="30" cy="118" r="8" fill="#e60012" stroke="#1a1a1a" stroke-width="3"/>
+        <circle cx="176" cy="124" r="10" fill="#f2d2b0" stroke="#1a1a1a" stroke-width="3"/>
+        <path d="M70 124c22 12 40 8 52-2" fill="none" stroke="#e60012" stroke-width="7" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+
+  <main id="main">
+    <section id="view-home">
+      <div class="card">
+        <p class="kicker">
+          <svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true">
+            <path d="M8 14c4-9 8-9 8 0-4 2-8 2-8 0z" fill="#1f8a4c" stroke="#1a1a1a"/>
+            <path d="M20 14c-4-9-8-9-8 0 4 2 8 2 8 0z" fill="#187a42" stroke="#1a1a1a"/>
+            <circle cx="14" cy="13" r="2.4" fill="#e60012" stroke="#1a1a1a"/>
+          </svg>
+          North Pole delivery
+        </p>
+        <h1 tabindex="-1">Secret Santa, still a secret.</h1>
+        <p class="lede">Everyone gets a link. Opening it reveals one name — the person they are buying for — and hides the rest. The fun version locks each envelope so even the person running the draw can't peek.</p>
+        <div class="choice-grid">
+          <a class="choice" href="#/blind">
+            <span class="ribbon">Best surprise</span>
+            <h2>Blind draw</h2>
+            <p>Each person claims a key on their own phone. You send envelopes back that you cannot open.</p>
+          </a>
+          <a class="choice choice-alt" href="#/party">
+            <h2>Party envelopes</h2>
+            <p>Type the names and hand out links while you're all together. Don't open one if you want the surprise.</p>
+          </a>
+        </div>
+        <ol class="how">
+          <li><strong>1. Invite</strong><span>Share one link. Everybody taps their own name.</span></li>
+          <li><strong>2. Seal</strong><span>Paste their claim codes. The draw locks itself.</span></li>
+          <li><strong>3. Unwrap</strong><span>Each phone opens only its own gift.</span></li>
+        </ol>
+        <p><a href="#/preview">Watch a sample unwrap</a></p>
+        <p class="fine">Sealed on your device. Names, draws, and keys are never uploaded.</p>
+      </div>
+    </section>
+
+    <section id="view-blind" hidden>
+      <a class="back" href="#">All set-ups</a>
+      <div class="card">
+        <div class="steps" id="blind-steps">
+          <span data-step="1">1 · Guests</span>
+          <span data-step="2">2 · Seal</span>
+          <span data-step="3">3 · Envelopes</span>
+        </div>
+        <div id="blind-step-1">
+          <h1 tabindex="-1">Who's coming?</h1>
+          <p>You'll get one invite link. Each person opens it on their own phone and sends a claim code back. After that, you can build the envelopes without ever seeing the names inside.</p>
+          <form id="guest-form">
+            <label>Event name
+              <input id="event-name" type="text" maxlength="60" placeholder="Khanal Christmas 2026" autocomplete="off">
+            </label>
+            <label>Names
+              <textarea id="guest-names" required placeholder="One name per line" autocomplete="off"></textarea>
+            </label>
+            <div id="blind-ex"></div>
+            <p id="guest-error" class="error" hidden></p>
+            <button class="btn btn-block" type="submit">Make the invite link</button>
+          </form>
+        </div>
+        <div id="blind-step-2" hidden>
+          <h1 tabindex="-1">Collect claims, then seal</h1>
+          <p>Send the invite to the group. Each person copies a claim code back to you. A claim code is a lock, not a name — it's safe to post in the chat.</p>
+          <label>Invite link
+            <input id="invite-url" class="link-box" type="text" readonly>
+          </label>
+          <div class="actions">
+            <button id="copy-invite" class="btn" type="button">Copy invite link</button>
+            <button id="edit-guests" class="btn-ghost" type="button">Edit guest list</button>
+          </div>
+          <label>Claim codes
+            <textarea id="claims" spellcheck="false" placeholder="Paste every claim code, one per line"></textarea>
+          </label>
+          <ul id="roster" class="roster"></ul>
+          <p id="seal-error" class="error" hidden></p>
+          <button id="seal" class="btn btn-block" type="button">Seal the draw</button>
+        </div>
+        <div id="blind-step-3" hidden>
+          <h1 tabindex="-1">Envelopes, still sealed</h1>
+          <div class="note">
+            <strong>You can't open anyone else's.</strong>
+            Each link only unwraps on the phone that claimed that name, so the whole list is safe to post. Leave your own unopened until you want the surprise.
+          </div>
+          <ul id="sealed-list" class="env-list"></ul>
+          <div class="actions">
+            <button id="copy-all-sealed" class="btn" type="button">Copy all messages</button>
+            <button id="download-sealed" class="btn-ghost" type="button">Download</button>
+          </div>
+          <p><button id="reseal" class="text-btn" type="button">Draw again</button></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-party" hidden>
+      <a class="back" href="#">All set-ups</a>
+      <div class="card">
+        <div id="party-form-wrap">
+          <h1 tabindex="-1">Hand out sealed envelopes</h1>
+          <p class="warn">These links open for anyone holding them. The page won't show the matches, but opening a link spoils that one. Send each link on without looking.</p>
+          <form id="party-form">
+            <label>Event name
+              <input id="party-event" type="text" maxlength="60" placeholder="Office party" autocomplete="off">
+            </label>
+            <label>Names
+              <textarea id="party-names" required placeholder="One name per line" autocomplete="off"></textarea>
+            </label>
+            <div id="party-ex"></div>
+            <p id="party-error" class="error" hidden></p>
+            <button class="btn btn-block" type="submit">Create envelopes</button>
+          </form>
+        </div>
+        <div id="party-results" hidden>
+          <h1 tabindex="-1">Envelopes are ready</h1>
+          <p class="warn">Matches are not on this screen. Close the tab when you've sent the links — they live in this tab until then.</p>
+          <ul id="party-list" class="env-list"></ul>
+          <div class="actions">
+            <button id="copy-all-party" class="btn" type="button">Copy all messages</button>
+            <button id="download-party" class="btn-ghost" type="button">Download</button>
+          </div>
+          <p>
+            <button id="party-again" class="text-btn" type="button">Draw again</button>
+            <button id="party-forget" class="text-btn" type="button">Forget these envelopes</button>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-join" hidden>
+      <a class="back" href="#">All set-ups</a>
+      <div class="card" id="join-root"></div>
+    </section>
+
+    <section id="view-gift" hidden>
+      <a class="back" href="#">All set-ups</a>
+      <div class="card" id="gift-root"></div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
