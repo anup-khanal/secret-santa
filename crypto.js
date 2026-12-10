@@ -94,11 +94,17 @@ export async function generateIdentity(name) {
   return { name, rawPub, jwk, keyId };
 }
 
-export function formatClaim({ name, rawPub }) {
-  const body = bytesToBase64Url(encoder.encode(JSON.stringify({
-    n: name,
-    p: bytesToBase64Url(rawPub),
-  })));
+export const MAX_HINT = 200;
+
+export function cleanHint(value) {
+  return String(value || "").replace(/\s+/g, " ").trim().slice(0, MAX_HINT);
+}
+
+export function formatClaim({ name, rawPub, hint }) {
+  const data = { n: name, p: bytesToBase64Url(rawPub) };
+  const wish = cleanHint(hint);
+  if (wish) data.w = wish;
+  const body = bytesToBase64Url(encoder.encode(JSON.stringify(data)));
   return `SSCLAIM1.${body}`;
 }
 
@@ -111,7 +117,7 @@ export function parseClaim(text) {
   }
   const rawPub = base64UrlToBytes(json.p);
   if (rawPub.length !== 65 || rawPub[0] !== 0x04) throw new Error("That claim code is incomplete.");
-  return { name: json.n, rawPub };
+  return { name: json.n, rawPub, hint: cleanHint(json.w) };
 }
 
 export function formatRecovery(jwk) {
@@ -141,6 +147,8 @@ export function decodeInvite(token) {
     event: String(data.event || "Secret Santa").slice(0, 60),
     names: data.names.map((name) => String(name).slice(0, 40)),
     avoid: Array.isArray(data.avoid) ? data.avoid : [],
+    budget: String(data.budget || "").slice(0, 30),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(data.date || "") ? data.date : "",
   };
 }
 

@@ -78,5 +78,38 @@ export function derange(names, avoidPairs = []) {
     if (!valid) continue;
     return names.map((giver, index) => ({ giver, receiver: receivers[index] }));
   }
-  return null;
+  // Heavily constrained lists can defeat random tries even when a draw exists.
+  return searchDraw(names, forbidden);
+}
+
+/**
+ * Randomized backtracking: settles every valid-but-unlikely draw, and
+ * returns null only when no draw exists at all.
+ */
+function searchDraw(names, forbidden) {
+  const options = new Map(names.map((giver) => [
+    giver,
+    shuffle(names.filter((receiver) => !forbidden.get(normalizeName(giver)).has(normalizeName(receiver)))),
+  ]));
+  const order = shuffle(names).sort((a, b) => options.get(a).length - options.get(b).length);
+  const taken = new Set();
+  const chosen = new Map();
+  let steps = 0;
+
+  function place(index) {
+    if (index === order.length) return true;
+    if ((steps += 1) > 200000) return false;
+    const giver = order[index];
+    for (const receiver of options.get(giver)) {
+      if (taken.has(receiver)) continue;
+      taken.add(receiver);
+      chosen.set(giver, receiver);
+      if (place(index + 1)) return true;
+      taken.delete(receiver);
+    }
+    return false;
+  }
+
+  if (!place(0)) return null;
+  return names.map((giver) => ({ giver, receiver: chosen.get(giver) }));
 }

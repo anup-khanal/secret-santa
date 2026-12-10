@@ -39,6 +39,18 @@ assert(derange(["A", "B", "C"], [["A", "B"], ["B", "A"], ["A", "C"], ["C", "A"]]
 const duo = derange(["A", "B"]);
 assert(duo[0].receiver === "B" && duo[1].receiver === "A", "two people swap");
 
+// Only one valid draw exists (a single ring), which random tries almost never hit.
+const ring = ["A", "B", "C", "D", "E", "F", "G", "H"];
+const ringAvoid = [];
+ring.forEach((giver, index) => {
+  ring.forEach((receiver, other) => {
+    if (other !== (index + 1) % ring.length && other !== index) ringAvoid.push([giver, receiver]);
+  });
+});
+const forced = derange(ring, ringAvoid);
+assert(forced, "constrained draw is still found");
+forced.forEach((pair, index) => assert(pair.receiver === ring[(index + 1) % ring.length], "constrained draw follows the ring"));
+
 const payload = { v: 1, event: "Tree", giver: "Anup", receiver: "Priya" };
 const quick = await sealQuick(payload);
 const opened = await openQuick(quick);
@@ -48,6 +60,9 @@ const maya = await generateIdentity("Maya");
 const anup = await generateIdentity("Anup");
 const claim = formatClaim(maya);
 assert(parseClaim(`please ${claim} thanks`).name === "Maya", "claim parse");
+const hinted = parseClaim(formatClaim({ ...maya, hint: "  Size M,\n dark chocolate  " }));
+assert(hinted.hint === "Size M, dark chocolate", "claim carries a cleaned hint");
+assert(parseClaim(claim).hint === "", "claim without a hint");
 const recovery = formatRecovery(maya.jwk);
 assert(parseRecovery(recovery).d === maya.jwk.d, "recovery parse");
 

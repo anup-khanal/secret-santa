@@ -15,6 +15,10 @@ This is the one where nobody running the draw can see the matches.
 
 A claim code is a public lock. The matching private key never leaves that person's phone, so the envelopes cannot be opened by anyone else — not by the organizer, and not by GitHub. The page never uploads names or results. Assignment links keep the secret in the URL fragment (`#...`), which browsers do not send to the server.
 
+Guests can add an optional gift hint when they claim ("size M, loves dark chocolate"). It rides inside their claim code and appears in their Santa's envelope. Whoever collects claim codes can read hints, but hints say nothing about who drew whom.
+
+The organizer can set a budget and an exchange date; both show on the invite and on every envelope. While collecting, the page counts claims, flags a name that sent two different codes, and copies a reminder for anyone still waiting.
+
 Save the recovery code somewhere private if you might open the envelope on a different phone. Don't post that code.
 
 ## Party envelopes

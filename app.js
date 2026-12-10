@@ -1,6 +1,8 @@
 import { derange, normalizeName, parseNameList } from "./draw.js";
 import {
+  MAX_HINT,
   base64UrlToBytes,
+  cleanHint,
   bytesToBase64Url,
   decodeInvite,
   encodeInvite,
@@ -137,10 +139,45 @@ function cleanEvent(value) {
   return event || "Secret Santa";
 }
 
-function messageFor(envelopes, event, blind) {
+function readDetails(prefix) {
+  const budget = String(document.querySelector(`#${prefix}-budget`).value || "").trim().replace(/\s+/g, " ").slice(0, 30);
+  const raw = document.querySelector(`#${prefix}-date`).value || "";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : "";
+  return { budget, date };
+}
+
+function fillDetails(prefix, source) {
+  document.querySelector(`#${prefix}-budget`).value = source?.budget || "";
+  document.querySelector(`#${prefix}-date`).value = source?.date || "";
+}
+
+function formatDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return "";
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    weekday: "short", month: "short", day: "numeric",
+  });
+}
+
+function detailChips({ budget, date }) {
+  const items = [];
+  if (budget) items.push(el("li", { text: `Budget: ${budget}` }));
+  if (date) items.push(el("li", { text: `Exchange: ${formatDate(date)}` }));
+  return items.length ? el("ul", { class: "details" }, items) : null;
+}
+
+function detailLines({ budget, date }) {
+  const lines = [];
+  if (budget) lines.push(`Budget: ${budget}`);
+  if (date) lines.push(`Gift exchange: ${formatDate(date)}`);
+  return lines;
+}
+
+function messageFor(envelopes, event, blind, details = {}) {
   const lines = blind
     ? [
       event,
+      ...detailLines(details),
       "",
       "Your Secret Santa envelope is locked to the phone that claimed your name.",
       "Open only your own link.",
@@ -148,6 +185,7 @@ function messageFor(envelopes, event, blind) {
     ]
     : [
       event,
+      ...detailLines(details),
       "",
       "Open only your own link, and open it when you're alone.",
       "",
@@ -344,6 +382,13 @@ function renderReveal(payload, { sample = false } = {}) {
   const name = el("span", { class: "reveal-name", text: payload.receiver, hidden: true });
   const wrap = el("div", { class: "unwrap" });
   const again = el("button", { class: "btn btn-block", type: "button", text: "Unwrap it" });
+  const hint = cleanHint(payload.hint);
+  const hintCard = hint
+    ? el("div", { class: "hint-card", hidden: true }, [
+      el("strong", { text: `A hint from ${payload.receiver}` }),
+      el("p", { text: hint }),
+    ])
+    : null;
   wrap.append(
     ...[
       sample ? el("p", { class: "sample-flag", text: "Sample unwrap — nobody was assigned" }) : null,
@@ -352,6 +397,8 @@ function renderReveal(payload, { sample = false } = {}) {
       el("p", { class: "reveal-kicker", text: payload.event || "Secret Santa" }),
       el("h1", { tabindex: "-1" }, ["You're the Secret Santa for ", name]),
       el("p", { text: "Time to find something they'll love." }),
+      detailChips(payload),
+      hintCard,
       again,
     ].filter(Boolean),
   );
@@ -359,6 +406,7 @@ function renderReveal(payload, { sample = false } = {}) {
 
   const open = () => {
     name.hidden = false;
+    if (hintCard) hintCard.hidden = false;
     wrap.classList.remove("is-shaking");
     wrap.classList.add("is-open");
     again.hidden = true;
@@ -367,6 +415,7 @@ function renderReveal(payload, { sample = false } = {}) {
   };
   const cover = () => {
     name.hidden = true;
+    if (hintCard) hintCard.hidden = true;
     wrap.classList.remove("is-open", "is-shaking");
     again.hidden = false;
     again.textContent = "Unwrap it again";
@@ -479,29 +528,47 @@ function renderRoster(wizard) {
   const roster = document.querySelector("#roster");
   const claims = readClaims(document.querySelector("#claims").value);
   const byName = new Map();
-  claims.forEach((claim) => byName.set(normalizeName(claim.name), claim));
+  const conflicts = new Set();
+  claims.filter((claim) => !claim.invalid).forEach((claim) => {
+    const key = normalizeName(claim.name);
+    const earlier = byName.get(key);
+    if (earlier && bytesToBase64Url(earlier.rawPub) !== bytesToBase64Url(claim.rawPub)) conflicts.add(key);
+    byName.set(key, claim);
+  });
   roster.replaceChildren();
+  let ready = 0;
+  const waiting = [];
   wizard.names.forEach((name) => {
-    const ready = byName.has(normalizeName(name));
+    const key = normalizeName(name);
+    const claimed = byName.has(key);
+    const clash = conflicts.has(key);
+    if (claimed && !clash) ready += 1;
+    if (!claimed) waiting.push(name);
     roster.append(el("li", {}, [
       el("span", { text: name }),
-      el("span", { class: ready ? "ok" : "wait", text: ready ? "Claimed" : "Waiting" }),
+      el("span", {
+        class: clash ? "conflict" : claimed ? "ok" : "wait",
+        text: clash ? "Two different codes" : claimed ? (byName.get(key).hint ? "Claimed · hint" : "Claimed") : "Waiting",
+      }),
     ]));
   });
-  const strangers = claims.filter((claim) => !wizard.names.some((name) => normalizeName(name) === normalizeName(claim.name)));
-  return { byName, strangers };
+  document.querySelector("#roster-count").textContent = `${ready} of ${wizard.names.length} claimed`;
+  const reminder = document.querySelector("#copy-reminder");
+  reminder.hidden = waiting.length === 0 || waiting.length === wizard.names.length;
+  reminder.dataset.names = JSON.stringify(waiting);
+  const strangers = claims.filter((claim) => !claim.invalid && !wizard.names.some((name) => normalizeName(name) === normalizeName(claim.name)));
+  return { byName, strangers, conflicts };
 }
 
 function readClaims(text) {
   const claims = [];
-  String(text).split(/\n+/).forEach((line) => {
-    if (!line.includes("SSCLAIM1.")) return;
+  for (const match of String(text).matchAll(/SSCLAIM1\.[A-Za-z0-9_-]*/g)) {
     try {
-      claims.push(parseClaim(line));
+      claims.push({ ...parseClaim(match[0]), code: match[0] });
     } catch {
-      claims.push({ invalid: true, line });
+      claims.push({ invalid: true, line: match[0] });
     }
-  });
+  }
   return claims;
 }
 
@@ -527,8 +594,11 @@ function setupBlind() {
         blocks: exclusions.blocks(),
         claimsText: loadWizard()?.claimsText || "",
         sealed: null,
+        ...readDetails("blind"),
       };
-      wizard.invite = encodeInvite({ v: 1, event: wizard.event, names: wizard.names, avoid: wizard.avoid });
+      wizard.invite = encodeInvite({
+        v: 1, event: wizard.event, names: wizard.names, avoid: wizard.avoid, budget: wizard.budget, date: wizard.date,
+      });
       saveWizard(wizard);
       showBlindCollect(wizard);
     } catch (error) {
@@ -551,6 +621,7 @@ function setupBlind() {
       document.querySelector("#event-name").value = wizard.eventInput || "";
       namesInput.value = wizard.namesText || wizard.names.join("\n");
       exclusions.load(wizard.blocks || []);
+      fillDetails("blind", wizard);
     }
     setBlindStep(1);
   });
@@ -564,15 +635,26 @@ function setupBlind() {
   });
 
   document.querySelector("#seal").addEventListener("click", () => sealDraw());
+  document.querySelector("#copy-reminder").addEventListener("click", (event) => {
+    const wizard = loadWizard();
+    if (!wizard) return;
+    const waiting = JSON.parse(event.currentTarget.dataset.names || "[]");
+    const text = [
+      `${wizard.event}: still waiting on ${waiting.join(", ")}.`,
+      "Open the invite on your own phone, tap your name, and send back your claim code:",
+      appUrl(`/join/${wizard.invite}`),
+    ].join("\n");
+    copyText(text, "Reminder copied");
+  });
   document.querySelector("#copy-all-sealed").addEventListener("click", () => {
     const wizard = loadWizard();
     if (!wizard?.sealed) return;
-    copyText(messageFor(wizard.sealed, wizard.event, true), "All envelopes copied");
+    copyText(messageFor(wizard.sealed, wizard.event, true, wizard), "All envelopes copied");
   });
   document.querySelector("#download-sealed").addEventListener("click", () => {
     const wizard = loadWizard();
     if (!wizard?.sealed) return;
-    download("secret-santa-envelopes.txt", messageFor(wizard.sealed, wizard.event, true));
+    download("secret-santa-envelopes.txt", messageFor(wizard.sealed, wizard.event, true, wizard));
   });
   document.querySelector("#reseal").addEventListener("click", async () => {
     const ok = window.confirm("Links you already sent will still open the old names. Send only the new set. Draw again?");
@@ -604,7 +686,13 @@ async function sealDraw() {
     error.textContent = "One of those lines isn't a complete claim code.";
     return;
   }
-  const { byName, strangers } = renderRoster(wizard);
+  const { byName, strangers, conflicts } = renderRoster(wizard);
+  if (conflicts.size) {
+    const who = wizard.names.filter((name) => conflicts.has(normalizeName(name)));
+    error.hidden = false;
+    error.textContent = `${who.join(", ")} sent two different claim codes. Keep only the one from the phone they'll open the envelope on.`;
+    return;
+  }
   if (strangers.length) {
     error.hidden = false;
     error.textContent = `${strangers[0].name} isn't on this guest list.`;
@@ -633,7 +721,15 @@ async function sealDraw() {
       const token = await sealLockbox({
         rawPub: claim.rawPub,
         keyId,
-        payload: { v: 2, event: wizard.event, giver: pair.giver, receiver: pair.receiver },
+        payload: {
+          v: 2,
+          event: wizard.event,
+          giver: pair.giver,
+          receiver: pair.receiver,
+          budget: wizard.budget || "",
+          date: wizard.date || "",
+          hint: byName.get(normalizeName(pair.receiver)).hint || "",
+        },
       });
       sealed.push({ giver: pair.giver, url: appUrl(`/gift/${token}`) });
     }
@@ -665,12 +761,15 @@ function setupParty() {
         event: cleanEvent(document.querySelector("#party-event").value),
         namesText: namesInput.value,
         avoid: exclusions.pairs(),
+        ...readDetails("party"),
       };
       const pairs = derange(names, party.avoid);
       if (!pairs) throw new Error("Those exclusions don't leave a valid draw. Two people would have to buy for the same person. Remove a pairing or add another guest.");
       const envelopes = [];
       for (const pair of pairs) {
-        const token = await sealQuick({ v: 1, event: party.event, giver: pair.giver, receiver: pair.receiver });
+        const token = await sealQuick({
+          v: 1, event: party.event, giver: pair.giver, receiver: pair.receiver, budget: party.budget, date: party.date,
+        });
         envelopes.push({ giver: pair.giver, url: appUrl(`/gift/${token}`) });
       }
       party.envelopes = envelopes;
@@ -684,12 +783,12 @@ function setupParty() {
   document.querySelector("#copy-all-party").addEventListener("click", () => {
     const party = loadJson(sessionStorage, PARTY_KEY);
     if (!party?.envelopes) return;
-    copyText(messageFor(party.envelopes, party.event, false), "All envelopes copied");
+    copyText(messageFor(party.envelopes, party.event, false, party), "All envelopes copied");
   });
   document.querySelector("#download-party").addEventListener("click", () => {
     const party = loadJson(sessionStorage, PARTY_KEY);
     if (!party?.envelopes) return;
-    download("secret-santa-envelopes.txt", messageFor(party.envelopes, party.event, false));
+    download("secret-santa-envelopes.txt", messageFor(party.envelopes, party.event, false, party));
   });
   document.querySelector("#party-again").addEventListener("click", () => {
     const ok = window.confirm("This throws away the links on this screen. Anyone who already opened one saw the old draw. Continue?");
@@ -748,12 +847,13 @@ function renderJoin(token) {
       },
     }));
   });
-  root.replaceChildren(
+  root.replaceChildren(...[
     el("p", { class: "kicker", text: invite.event }),
     el("h1", { tabindex: "-1", text: "Tap your name." }),
+    detailChips(invite),
     el("p", { text: "Do this on your own phone. A key stays here so your envelope can open later. Send the claim code back, and keep the recovery code to yourself." }),
     pick,
-  );
+  ].filter(Boolean));
 }
 
 async function showClaim(invite, name, existing) {
@@ -775,20 +875,43 @@ async function showClaim(invite, name, existing) {
     jwk: identity.jwk,
     pub: bytesToBase64Url(identity.rawPub),
   };
-  const claim = formatClaim({ name: record.name, rawPub: base64UrlToBytes(record.pub) });
+  const rawPub = base64UrlToBytes(record.pub);
+  let claim = formatClaim({ name: record.name, rawPub, hint: record.hint });
   const recovery = formatRecovery(record.jwk);
   const claimBox = el("textarea", { readonly: "readonly" });
   claimBox.value = claim;
+  const hintBox = el("textarea", {
+    class: "hint-input",
+    maxlength: String(MAX_HINT),
+    placeholder: "Size M, loves dark chocolate, no more mugs please",
+  });
+  hintBox.value = record.hint || "";
+  const counter = el("small", { class: "counter" });
+  const updateClaim = () => {
+    record.hint = cleanHint(hintBox.value);
+    counter.textContent = `${hintBox.value.length}/${MAX_HINT}`;
+    claim = formatClaim({ name: record.name, rawPub, hint: record.hint });
+    claimBox.value = claim;
+    saveKeyRecord(record);
+  };
+  hintBox.addEventListener("input", updateClaim);
+  counter.textContent = `${hintBox.value.length}/${MAX_HINT}`;
   const savedNames = Object.keys(loadKeys()).length;
   const recoveryBox = el("textarea", { readonly: "readonly" });
   recoveryBox.value = recovery;
-  root.replaceChildren(
+  root.replaceChildren(...[
     el("p", { class: "kicker", text: invite.event }),
     el("h1", { tabindex: "-1", text: `You're in, ${name}.` }),
     el("p", { text: existing
       ? "This phone already holds your key. Copy the same claim code back if the organizer still needs it."
       : "Your key is saved on this phone. Copy the claim code into the group. It does not reveal who you will buy for." }),
     savedNames > 1 ? el("div", { class: "warn", text: "More than one name is claimed on this phone. Those envelopes can all be opened here, so claim only yourself." }) : null,
+    el("label", {}, [
+      "Gift hint for your Santa (optional)",
+      hintBox,
+      counter,
+    ]),
+    el("p", { class: "fine", text: "Your hint rides inside the claim code, so whoever collects codes can read it. Your Santa sees it when they unwrap." }),
     el("label", {}, ["Claim code — send this back", claimBox]),
     el("button", {
       class: "btn btn-block",
@@ -812,7 +935,7 @@ async function showClaim(invite, name, existing) {
         class: "text-btn",
         type: "button",
         text: "Choose a different name",
-        onclick: () => renderJoin(encodeInvite({ v: 1, event: invite.event, names: invite.names, avoid: invite.avoid })),
+        onclick: () => renderJoin(encodeInvite({ v: 1, ...invite })),
       }),
       " ",
       el("button", {
@@ -824,11 +947,11 @@ async function showClaim(invite, name, existing) {
           delete all[record.id];
           localStorage.setItem(KEY_STORE, JSON.stringify(all));
           toast("Key removed from this phone");
-          renderJoin(encodeInvite({ v: 1, event: invite.event, names: invite.names, avoid: invite.avoid }));
+          renderJoin(encodeInvite({ v: 1, ...invite }));
         },
       }),
     ]),
-  );
+  ].filter(Boolean));
   const heading = root.querySelector("h1");
   if (heading) heading.focus();
 }
@@ -927,6 +1050,44 @@ function makeSnow() {
   }
 }
 
+const BULB_COLORS = ["#e60012", "#f0b429", "#1f8a4c", "#2f80ed", "#ff6b8a", "#fff4cc"];
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svg(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
+  return node;
+}
+
+function makeLights() {
+  const root = document.querySelector("#lights");
+  const width = Math.max(root.clientWidth, 320);
+  const count = Math.max(6, Math.round(width / 58));
+  const step = width / count;
+  const canvas = svg("svg", { viewBox: `0 0 ${width} 46`, preserveAspectRatio: "none" });
+  let wire = "M0 4";
+  for (let index = 0; index < count; index += 1) {
+    wire += ` Q${(index + 0.5) * step} 24 ${(index + 1) * step} 4`;
+  }
+  canvas.append(svg("path", { d: wire, fill: "none", stroke: "#1f3b26", "stroke-width": 2.5 }));
+  for (let index = 0; index < count; index += 1) {
+    const color = BULB_COLORS[index % BULB_COLORS.length];
+    const tilt = index % 2 ? 12 : -12;
+    const bulb = svg("g", {
+      class: "bulb",
+      transform: `translate(${(index + 0.5) * step} 13) rotate(${tilt})`,
+      style: `--c:${color};--d:${((index * 0.37) % 1.6).toFixed(2)}s`,
+    });
+    bulb.append(
+      svg("path", { d: "M0 6 C-8 11 -9 22 0 30 C9 22 8 11 0 6 Z", fill: color, stroke: "#1a1a1a", "stroke-width": 1.6 }),
+      svg("ellipse", { cx: -2.6, cy: 15, rx: 1.7, ry: 4.4, fill: "#fff", opacity: 0.75 }),
+      svg("rect", { x: -4, y: 0, width: 8, height: 8, rx: 1.6, fill: "#2d5a27", stroke: "#1a1a1a", "stroke-width": 1.6 }),
+    );
+    canvas.append(bulb);
+  }
+  root.replaceChildren(canvas);
+}
+
 function route(moveFocus) {
   const hash = readHash();
   if (hash.startsWith("/join/")) {
@@ -973,5 +1134,11 @@ setupBlind();
 setupParty();
 renderSound();
 makeSnow();
+makeLights();
+let lightsTimer = 0;
+window.addEventListener("resize", () => {
+  window.clearTimeout(lightsTimer);
+  lightsTimer = window.setTimeout(makeLights, 150);
+});
 window.addEventListener("hashchange", () => route(true));
 route(false);
